@@ -1,0 +1,103 @@
+<a class="back" [routerLink]="['/',section]">{{titles[section]}}</a>
+<h1>{{headings[section][id ? 1 : 0]}}</h1>
+@if (error()) {
+<p class="error" role="alert">{{error()}}</p>
+} @if (!ready() && !error()) {
+<p role="status">Загрузка…</p>
+} @if (ready()) {
+<form class="panel narrow" #form="ngForm" (ngSubmit)="save(form)" novalidate>
+  @if (section === 'wells') {
+  <label>Название<input name="name" [(ngModel)]="name" required pattern=".*\S.*" #n="ngModel" /></label>
+  @if (n.invalid && (n.touched || form.submitted)) {<small>Введите название скважины.</small>}
+  <label
+    >Плановый расход, тыс. м³/сут<input
+      type="number"
+      step="any"
+      min="0"
+      name="plan"
+      [(ngModel)]="plannedFlow"
+      required
+      #p="ngModel"
+  /></label>
+  @if ((p.invalid || plannedFlow === 0) && (p.touched || form.submitted)) {<small
+    >Введите план больше нуля.</small
+  >}
+  <label
+    >Предельное давление, МПа<input
+      type="number"
+      step="any"
+      min="0"
+      name="limit"
+      [(ngModel)]="maxPressure"
+      required
+      #m="ngModel"
+  /></label>
+  @if ((m.invalid || maxPressure === 0) && (m.touched || form.submitted)) {<small
+    >Введите предел больше нуля.</small
+  >} } @else if (section === 'measurements') { @if (!wells.length) {
+  <p class="notice">Сначала <a routerLink="/wells/new">добавьте скважину</a>.</p>
+  }
+  <label
+    >Скважина<select name="well" [(ngModel)]="wellId" required [disabled]="!!id" #w="ngModel">
+      <option [ngValue]="null">Выберите скважину</option>
+      @for (well of wells; track well.id) {
+      <option [ngValue]="well.id">{{well.name}} · № {{well.id}}</option>
+      }
+    </select></label
+  >
+  @if (w.invalid && (w.touched || form.submitted)) {<small>Выберите скважину.</small>}
+  <label
+    >Дата и местное время замера<input
+      type="datetime-local"
+      step="1"
+      name="time"
+      [(ngModel)]="time"
+      required
+      #t="ngModel"
+  /></label>
+  @if (t.invalid && (t.touched || form.submitted)) {<small>Укажите дату и время.</small>}
+  <label
+    >Давление, МПа<input
+      type="number"
+      step="any"
+      min="0"
+      name="pressure"
+      [(ngModel)]="pressure"
+      required
+      #pr="ngModel"
+  /></label>
+  @if (pr.invalid && (pr.touched || form.submitted)) {<small>Введите давление от нуля.</small>}
+  <label
+    >Расход, тыс. м³/сут<input
+      type="number"
+      step="any"
+      min="0"
+      name="flow"
+      [(ngModel)]="flow"
+      required
+      #f="ngModel"
+  /></label>
+  @if (f.invalid && (f.touched || form.submitted)) {<small>Введите расход от нуля.</small>} } @else {
+  <p class="muted">
+    Выберите первый замер эпизода превышения давления. Для него можно создать одну рекомендацию.
+  </p>
+  @if (!measurements.length) {
+  <p class="notice">Сначала <a routerLink="/measurements/new">добавьте измерение</a>.</p>
+  }
+  <label
+    >Измерение<select name="measurement" [(ngModel)]="measurementId" required #m="ngModel">
+      <option [ngValue]="null">Выберите замер</option>
+      @for (point of measurements; track point.id) {
+      <option [ngValue]="point.id">
+        № {{point.id}} · {{wellName(point.wellId)}} · {{point.pressure}} МПа
+      </option>
+      }
+    </select></label
+  >
+  @if (m.invalid && (m.touched || form.submitted)) {<small>Выберите замер.</small>} }
+  <div class="actions">
+    <button class="primary" [disabled]="busy()">{{busy() ? 'Сохранение…' : 'Сохранить'}}</button>
+    <a class="button" [routerLink]="id ? ['/',section,id] : ['/',section]">Отмена</a>
+  </div>
+</form>
+}

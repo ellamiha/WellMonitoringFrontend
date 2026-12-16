@@ -1,0 +1,115 @@
+<div class="heading">
+  <h1>{{report ? 'Отчёты' : title}}</h1>
+  @if (!report && auth.account()?.admin) {<a class="button primary" [routerLink]="['/',section,'new']"
+    >{{add}}</a
+  >}
+</div>
+@if (report) {
+<nav class="tabs" aria-label="Виды отчётов">
+  @for (r of reports; track r) {
+  <a [routerLink]="['/reports',r]" routerLinkActive="selected">{{titles[r]}}</a>
+  }
+</nav>
+}
+<section class="panel ledger" [attr.aria-label]="title">
+  <div class="tools">
+    <label class="search"
+      >Поиск<input
+        type="search"
+        placeholder="Поиск по записям"
+        [ngModel]="query()"
+        (ngModelChange)="query.set($event)"
+    /></label>
+    @if (section === 'measurements') {
+    <label
+      >Скважина<select [(ngModel)]="wellId" (ngModelChange)="refresh.next()">
+        <option value="">Все скважины</option>
+        @for (w of wells(); track w.id) {
+        <option [value]="w.id">{{w.name}} · № {{w.id}}</option>
+        }
+      </select></label
+    >} @if (section === 'recommendations' || section === 'journal') {
+    <label
+      >Статус<select [ngModel]="status()" (ngModelChange)="setStatus($event)">
+        <option value="">Все статусы</option>
+        @for (s of statuses; track s[0]) {
+        <option [value]="s[0]">{{s[1]}}</option>
+        }
+      </select></label
+    >}
+    <div class="switch" aria-label="Вид записей">
+      <button [attr.aria-pressed]="!cards()" (click)="cards.set(false)">Таблица</button>
+      <button [attr.aria-pressed]="cards()" (click)="cards.set(true)">Карточки</button>
+    </div>
+  </div>
+  @if (busy()) {
+  <p class="empty" role="status">Загрузка…</p>
+  } @else if (error()) {
+  <div class="empty">
+    <p class="error" role="alert">{{error()}}</p>
+    <button (click)="refresh.next()">Повторить</button>
+  </div>
+  } @else if (!visible().length) {
+  <div class="empty">
+    <h2>
+      {{rows().length || query() || wellId || status() ? 'Ничего не найдено' : 'Записей пока нет'}}
+    </h2>
+    <p class="muted">
+      {{rows().length || query() || wellId || status() ? 'Попробуйте изменить поиск или фильтры.' :
+      'Здесь появятся данные из системы мониторинга.'}}
+    </p>
+  </div>
+  } @else if (!cards()) {
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          @for (c of cols; track c.key) {
+          <th
+            [attr.aria-sort]="sort().key === c.key ? (sort().direction === 1 ? 'ascending' : 'descending') : 'none'"
+          >
+            <button class="sort" (click)="order(c.key)">
+              {{c.label}}
+              <span aria-hidden="true"
+                >{{sort().key === c.key ? (sort().direction === 1 ? '▴' : '▾') : '↕'}}</span
+              >
+            </button>
+          </th>
+          } @if (!report) {
+          <th>Действие</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of visible(); track row) {
+        <tr>
+          @for (c of cols; track c.key) {
+          <td><span [class.badge]="c.key === 'status'">{{cell(row,c.key)}}</span></td>
+          } @if (!report) {
+          <td><a [routerLink]="['/',section,row['id']]">Открыть</a></td>
+          }
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  } @else {
+  <div class="cards">
+    @for (row of visible(); track row) {
+    <article>
+      <dl>
+        @for (c of cols; track c.key) {
+        <div>
+          <dt>{{c.label}}</dt>
+          <dd>{{cell(row,c.key)}}</dd>
+        </div>
+        }
+      </dl>
+      @if (!report) {<a [routerLink]="['/',section,row['id']]">Открыть запись</a>}
+    </article>
+    }
+  </div>
+  } @if (!busy() && !error()) {
+  <div class="count">Записей: {{visible().length}}</div>
+  }
+</section>
